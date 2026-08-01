@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buscador CNIS 2025</title>
+<style>
+  :root{
+    --azul:#2F5597;
+    --azul-osc:#1F3864;
+    --azul-claro:#EAF0FA;
+    --gris-borde:#D9D9D9;
+    --gris-fondo:#F5F6F8;
+    --texto:#1D2733;
+    --texto-suave:#5B6675;
+    --verde:#2E7D32;
+    --rojo:#B3261E;
+    --radio:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--gris-fondo);
+    color:var(--texto);
+  }
+  header.app-header{
+    background:linear-gradient(135deg,var(--azul),var(--azul-osc));
+    color:#fff;
+    padding:22px 24px;
+  }
+  header.app-header h1{margin:0 0 4px 0;font-size:22px;}
+  header.app-header p{margin:0;font-size:13.5px;opacity:.9;}
+  main{max-width:980px;margin:0 auto;padding:20px 16px 60px;}
+
+  /* ---------- Home ---------- */
+  .grid-categorias{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+    gap:14px;
+    margin-top:18px;
+  }
+  .card-cat{
+    background:#fff;
+    border:1px solid var(--gris-borde);
+    border-radius:var(--radio);
+    padding:16px;
+    cursor:pointer;
+    transition:box-shadow .15s, transform .15s;
+    text-align:left;
+  }
+  .card-cat:hover{box-shadow:0 4px 14px rgba(31,56,100,.15);transform:translateY(-2px);}
+  .card-cat .icono{font-size:26px;}
+  .card-cat h3{margin:8px 0 4px;font-size:15px;color:var(--azul-osc);}
+  .card-cat .conteo{font-size:13px;color:var(--texto-suave);}
+
+  /* ---------- Barra de búsqueda / filtros ---------- */
+  .barra-superior{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+  .btn-volver{
+    background:#fff;border:1px solid var(--gris-borde);border-radius:8px;
+    padding:8px 12px;cursor:pointer;font-size:13.5px;color:var(--azul-osc);
+  }
+  .btn-volver:hover{background:var(--azul-claro);}
+  .titulo-categoria{font-size:19px;font-weight:600;color:var(--azul-osc);margin:0;}
+
+  .panel-filtros{
+    background:#fff;border:1px solid var(--gris-borde);border-radius:var(--radio);
+    padding:14px;margin-bottom:14px;
+  }
+  .fila-filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .campo-busqueda{
+    flex:1 1 240px;padding:9px 12px;border:1px solid var(--gris-borde);
+    border-radius:8px;font-size:14px;
+  }
+  select.filtro{
+    padding:9px 10px;border:1px solid var(--gris-borde);border-radius:8px;
+    font-size:13.5px;background:#fff;color:var(--texto);min-width:160px;
+  }
+  .btn-mas-filtros{
+    background:var(--azul-claro);border:1px solid var(--gris-borde);
+    color:var(--azul-osc);border-radius:8px;padding:9px 12px;cursor:pointer;
+    font-size:13.5px;white-space:nowrap;
+  }
+  .btn-mas-filtros:hover{background:#dde8fb;}
+  .panel-secundario{
+    display:none;gap:10px;flex-wrap:wrap;margin-top:10px;
+    padding-top:10px;border-top:1px dashed var(--gris-borde);
+  }
+  .panel-secundario.abierto{display:flex;}
+
+  .resumen-resultados{font-size:13px;color:var(--texto-suave);margin:4px 2px 10px;}
+
+  /* ---------- Resultados ---------- */
+  .lista-resultados{display:flex;flex-direction:column;gap:8px;}
+  .fila-resultado{
+    background:#fff;border:1px solid var(--gris-borde);border-radius:var(--radio);
+    padding:12px 14px;cursor:pointer;
+  }
+  .fila-resultado:hover{border-color:var(--azul);}
+  .fila-resultado .encabezado-fila{display:flex;justify-content:space-between;gap:10px;align-items:baseline;}
+  .fila-resultado .titulo-item{font-weight:600;font-size:14.5px;color:var(--texto);}
+  .fila-resultado .clave-item{
+    font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;
+    background:var(--azul-claro);color:var(--azul-osc);
+    padding:2px 7px;border-radius:6px;white-space:nowrap;
+  }
+  .fila-resultado .subtitulo-item{font-size:12.5px;color:var(--texto-suave);margin-top:3px;}
+  .fila-resultado .snippet-item{font-size:12.5px;color:var(--texto-suave);margin-top:4px;line-height:1.4;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+  .ficha-detalle{
+    margin-top:10px;padding-top:10px;border-top:1px solid var(--gris-borde);
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 18px;
+  }
+  .campo-detalle dt{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--texto-suave);margin-bottom:2px;}
+  .campo-detalle dd{margin:0;font-size:13.5px;line-height:1.45;}
+  .campo-detalle{grid-column:span 1;}
+  .campo-detalle.ancho{grid-column:1 / -1;}
+
+  .estado-mensaje{
+    text-align:center;color:var(--texto-suave);padding:40px 10px;font-size:14px;
+  }
+  .estado-mensaje.error{color:var(--rojo);}
+  .spinner{
+    width:26px;height:26px;border:3px solid var(--gris-borde);border-top-color:var(--azul);
+    border-radius:50%;margin:0 auto 10px;animation:girar .7s linear infinite;
+  }
+  @keyframes girar{to{transform:rotate(360deg);}}
+
+  .aviso-config{
+    background:#FFF4E5;border:1px solid #F0C36D;color:#7A4B00;
+    border-radius:var(--radio);padding:16px 18px;font-size:13.5px;line-height:1.6;
+  }
+  .aviso-config code{background:#fff;padding:1px 6px;border-radius:4px;border:1px solid #F0C36D;}
+
+  .limite-nota{font-size:12px;color:var(--texto-suave);text-align:center;padding:10px;}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Buscador CNIS 2025</h1>
+  <p>Compendio Nacional de Insumos para la Salud — consulta rápida por categoría</p>
+</header>
+
+<main id="main"></main>
+
+<script>
+/* =========================================================================
+   CONFIGURACIÓN — llena estos dos valores antes de usar la app
+   =========================================================================
+   1) SPREADSHEET_ID: lo tomas de la URL de tu Google Sheet, la parte entre
+      "/d/" y "/edit":
+      https://docs.google.com/spreadsheets/d/ESTE_ES_EL_ID/edit
+   2) API_KEY: una API key de Google Cloud Console con la Google Sheets API
+      habilitada (restringida a esa API por seguridad).
+   ========================================================================= */
+const CONFIG = {
+  SPREADSHEET_ID: "1uHRHQ5N75gbu50cox5v1TA1V8kf06sJZSWkjUftYG9k",
+  API_KEY: "AIzaSyA6OicixtdZ8glS_vplZjAl2Y68-qfh1L4"
+};
+
+/* Definición de las 9 categorías, calcadas de las pestañas del Google Sheet */
+const CATEGORIAS = [
+  {
+    id:"medicamentos", tab:"I_Medicamentos", icono:"💊",
+    nombre:"I. Medicamentos", conteoRef:2464,
+    campoTitulo:"Sustancia", campoSubtitulo:"Grupo terapéutico", campoClave:"Clave CNIS",
+    campoSnippet:"Descripción",
+    busqueda:["Sustancia","Descripción","Indicaciones"],
+    filtroPrimario:"Grupo terapéutico",
+    filtrosSecundarios:[]
+  },
+  {
+    id:"material_curacion", tab:"II_Material_Curacion", icono:"🩹",
+    nombre:"II. Material de Curación", conteoRef:2428,
+    campoTitulo:"Descripción", campoSubtitulo:"Grupo", campoClave:"Clave CNIS",
+    campoSnippet:"Función",
+    busqueda:["Descripción","Grupo","Función"],
+    filtroPrimario:"Sección",
+    filtrosSecundarios:["Especialidad/Servicio"]
+  },
+  {
+    id:"auxiliares_diagnostico", tab:"III_Auxiliares_Diagnostico", icono:"🔬",
+    nombre:"III. Auxiliares de Diagnóstico", conteoRef:2794,
+    campoTitulo:"Descripción", campoSubtitulo:"Sección", campoClave:"Clave CNIS",
+    campoSnippet:"",
+    busqueda:["Descripción"],
+    filtroPrimario:"Sección",
+    filtrosSecundarios:[]
+  },
+  {
+    id:"equipo_medico", tab:"Equipo_Medico", icono:"🏥",
+    nombre:"Equipo Médico (III/IV/V)", conteoRef:721,
+    campoTitulo:"Nombre", campoSubtitulo:"Especialidad", campoClave:"Clave CNIS",
+    campoSnippet:"Servicio",
+    busqueda:["Nombre","Especialidad","Servicio"],
+    filtroPrimario:"Categoría",
+    filtrosSecundarios:["Especialidad"]
+  },
+  {
+    id:"osteosintesis", tab:"V_Osteosintesis", icono:"🦴",
+    nombre:"V. Materiales de Osteosíntesis", conteoRef:2033,
+    campoTitulo:"Descripción", campoSubtitulo:"Grupo", campoClave:"Clave CNIS",
+    campoSnippet:"",
+    busqueda:["Descripción","Grupo"],
+    filtroPrimario:"Grupo",
+    filtrosSecundarios:[]
+  },
+  {
+    id:"nutriologia", tab:"VI_Nutriologia", icono:"🍎",
+    nombre:"VI. Nutriología", conteoRef:159,
+    campoTitulo:"Sustancia", campoSubtitulo:"", campoClave:"Clave CNIS",
+    campoSnippet:"Descripción",
+    busqueda:["Sustancia","Descripción","Indicaciones"],
+    filtroPrimario:"",
+    filtrosSecundarios:[]
+  },
+  {
+    id:"homeopaticos", tab:"VII_Homeopaticos", icono:"🌿",
+    nombre:"VII. Homeopáticos", conteoRef:208,
+    campoTitulo:"Sustancia", campoSubtitulo:"Grupo", campoClave:"Clave CNIS",
+    campoSnippet:"Acciones",
+    busqueda:["Sustancia","Familia y/o Sinónimo","Acciones"],
+    filtroPrimario:"Grupo",
+    filtrosSecundarios:["Forma Farmacéutica"]
+  },
+  {
+    id:"herbolarios", tab:"VIII_Herbolarios", icono:"🌱",
+    nombre:"VIII. Medicamentos Herbolarios", conteoRef:16,
+    campoTitulo:"Nombre", campoSubtitulo:"", campoClave:"Clave CNIS",
+    campoSnippet:"Indicaciones",
+    busqueda:["Nombre","Indicaciones"],
+    filtroPrimario:"Riesgo en el Embarazo",
+    filtrosSecundarios:[]
+  },
+  {
+    id:"insumos_salud_publica", tab:"X_Insumos_Salud_Publica", icono:"🦟",
+    nombre:"X. Insumos para la Salud Pública", conteoRef:26,
+    campoTitulo:"Denominación Genérica", campoSubtitulo:"Grupo", campoClave:"",
+    campoSnippet:"Función",
+    busqueda:["Denominación Genérica","Función","Grupo"],
+    filtroPrimario:"Grupo",
+    filtrosSecundarios:[]
+  }
+];
+
+const LIMITE_RESULTADOS = 300;
+const cacheHojas = {}; // tab -> {headers:[], rows:[{...}]}
+const $main = document.getElementById("main");
+
+function configuracionIncompleta(){
+  return CONFIG.SPREADSHEET_ID.startsWith("PON_AQUI") || CONFIG.API_KEY.startsWith("PON_AQUI");
+}
+
+function escapeHtml(s){
+  if(s===undefined||s===null) return "";
+  return String(s)
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+}
+
+/* ---------------------------- Pantalla: inicio ---------------------------- */
+function renderInicio(){
+  if(configuracionIncompleta()){
+    $main.innerHTML = `
+      <div class="aviso-config">
+        <strong>Falta configurar la conexión a Google Sheets.</strong><br><br>
+        Abre este archivo HTML con un editor de texto y busca el bloque
+        <code>CONFIG</code> cerca del inicio del <code>&lt;script&gt;</code>. Reemplaza:
+        <br><br>
+        • <code>SPREADSHEET_ID</code> con el ID de tu Google Sheet (está en la URL, entre
+        <code>/d/</code> y <code>/edit</code>).<br>
+        • <code>API_KEY</code> con tu API key de Google Cloud Console (con la Google Sheets
+        API habilitada).<br><br>
+        Guarda el archivo y vuelve a abrirlo en el navegador.
+      </div>`;
+    return;
+  }
+
+  const tarjetas = CATEGORIAS.map(c => `
+    <button class="card-cat" data-id="${c.id}">
+      <div class="icono">${c.icono}</div>
+      <h3>${escapeHtml(c.nombre)}</h3>
+      <div class="conteo">${c.conteoRef.toLocaleString("es-MX")} partidas</div>
+    </button>
+  `).join("");
+
+  $main.innerHTML = `<div class="grid-categorias">${tarjetas}</div>`;
+  $main.querySelectorAll(".card-cat").forEach(btn=>{
+    btn.addEventListener("click", ()=> abrirCategoria(btn.dataset.id));
+  });
+}
+
+/* ------------------------- Carga de datos desde Sheets ------------------------- */
+async function obtenerHoja(cat){
+  if(cacheHojas[cat.tab]) return cacheHojas[cat.tab];
+
+  const rango = encodeURIComponent(cat.tab);
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SPREADSHEET_ID}/values/${rango}?key=${CONFIG.API_KEY}`;
+  const resp = await fetch(url);
+  if(!resp.ok){
+    const detalle = await resp.text().catch(()=> "");
+    throw new Error(`No se pudo cargar "${cat.tab}" (HTTP ${resp.status}). ${detalle}`);
+  }
+  const data = await resp.json();
+  const valores = data.values || [];
+  const headers = valores[0] || [];
+  const rows = valores.slice(1).map(r=>{
+    const obj = {};
+    headers.forEach((h,i)=> obj[h] = r[i] !== undefined ? r[i] : "");
+    return obj;
+  });
+  const resultado = {headers, rows};
+  cacheHojas[cat.tab] = resultado;
+  return resultado;
+}
+
+/* ---------------------------- Pantalla: categoría ---------------------------- */
+async function abrirCategoria(id){
+  const cat = CATEGORIAS.find(c=>c.id===id);
+  $main.innerHTML = `
+    <div class="barra-superior">
+      <button class="btn-volver" id="btnVolver">← Categorías</button>
+      <h2 class="titulo-categoria">${cat.icono} ${escapeHtml(cat.nombre)}</h2>
+    </div>
+    <div class="estado-mensaje"><div class="spinner"></div>Cargando datos…</div>
+  `;
+  document.getElementById("btnVolver").addEventListener("click", renderInicio);
+
+  try{
+    const hoja = await obtenerHoja(cat);
+    renderVistaCategoria(cat, hoja);
+  }catch(err){
+    $main.querySelector(".estado-mensaje").outerHTML =
+      `<div class="estado-mensaje error">⚠️ ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function valoresUnicos(rows, campo){
+  if(!campo) return [];
+  const set = new Set();
+  rows.forEach(r=>{ if(r[campo]) set.add(r[campo]); });
+  return Array.from(set).sort((a,b)=> a.localeCompare(b,"es"));
+}
+
+function renderVistaCategoria(cat, hoja){
+  const opcionesPrimario = valoresUnicos(hoja.rows, cat.filtroPrimario);
+  const secundariosHTML = cat.filtrosSecundarios.map(campo=>{
+    const opciones = valoresUnicos(hoja.rows, campo);
+    return `
+      <select class="filtro" data-campo="${escapeHtml(campo)}">
+        <option value="">${escapeHtml(campo)}: todos</option>
+        ${opciones.map(o=>`<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}
+      </select>`;
+  }).join("");
+
+  $main.innerHTML = `
+    <div class="barra-superior">
+      <button class="btn-volver" id="btnVolver">← Categorías</button>
+      <h2 class="titulo-categoria">${cat.icono} ${escapeHtml(cat.nombre)}</h2>
+    </div>
+
+    <div class="panel-filtros">
+      <div class="fila-filtros">
+        <input type="text" class="campo-busqueda" id="inputBusqueda" placeholder="Buscar por nombre, clave, descripción…">
+        ${cat.filtroPrimario ? `
+          <select class="filtro" id="filtroPrimario">
+            <option value="">${escapeHtml(cat.filtroPrimario)}: todos</option>
+            ${opcionesPrimario.map(o=>`<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}
+          </select>` : ""}
+        ${cat.filtrosSecundarios.length ? `<button class="btn-mas-filtros" id="btnMasFiltros">Más filtros ▾</button>` : ""}
+      </div>
+      ${cat.filtrosSecundarios.length ? `<div class="panel-secundario" id="panelSecundario">${secundariosHTML}</div>` : ""}
+    </div>
+
+    <div class="resumen-resultados" id="resumenResultados"></div>
+    <div class="lista-resultados" id="listaResultados"></div>
+    <div class="limite-nota" id="limiteNota"></div>
+  `;
+
+  document.getElementById("btnVolver").addEventListener("click", renderInicio);
+
+  const btnMas = document.getElementById("btnMasFiltros");
+  const panelSec = document.getElementById("panelSecundario");
+  if(btnMas){
+    btnMas.addEventListener("click", ()=>{
+      const abierto = panelSec.classList.toggle("abierto");
+      btnMas.textContent = abierto ? "Menos filtros ▴" : "Más filtros ▾";
+    });
+  }
+
+  const inputBusqueda = document.getElementById("inputBusqueda");
+  const filtroPrimario = document.getElementById("filtroPrimario");
+  const filtrosSecundariosEls = Array.from(document.querySelectorAll("#panelSecundario select"));
+
+  let temporizador = null;
+  function refrescar(){ pintarResultados(cat, hoja, obtenerFiltrosActivos()); }
+  function obtenerFiltrosActivos(){
+    return {
+      texto: (inputBusqueda.value || "").trim().toLowerCase(),
+      primario: filtroPrimario ? filtroPrimario.value : "",
+      secundarios: filtrosSecundariosEls.map(s=>({campo:s.dataset.campo, valor:s.value}))
+    };
+  }
+  inputBusqueda.addEventListener("input", ()=>{
+    clearTimeout(temporizador);
+    temporizador = setTimeout(refrescar, 150);
+  });
+  if(filtroPrimario) filtroPrimario.addEventListener("change", refrescar);
+  filtrosSecundariosEls.forEach(s=> s.addEventListener("change", refrescar));
+
+  pintarResultados(cat, hoja, obtenerFiltrosActivos());
+}
+
+function pintarResultados(cat, hoja, filtros){
+  let filas = hoja.rows;
+
+  if(filtros.primario){
+    filas = filas.filter(r => r[cat.filtroPrimario] === filtros.primario);
+  }
+  filtros.secundarios.forEach(f=>{
+    if(f.valor) filas = filas.filter(r => r[f.campo] === f.valor);
+  });
+  if(filtros.texto){
+    filas = filas.filter(r=>{
+      return cat.busqueda.some(campo=>{
+        const v = r[campo];
+        return v && String(v).toLowerCase().includes(filtros.texto);
+      });
+    });
+  }
+
+  const total = filas.length;
+  const mostrar = filas.slice(0, LIMITE_RESULTADOS);
+
+  document.getElementById("resumenResultados").textContent =
+    total === 0 ? "Sin resultados." : `${total.toLocaleString("es-MX")} resultado(s)`;
+
+  document.getElementById("limiteNota").textContent =
+    total > LIMITE_RESULTADOS ? `Mostrando los primeros ${LIMITE_RESULTADOS}. Refina tu búsqueda para ver el resto.` : "";
+
+  const $lista = document.getElementById("listaResultados");
+  if(total === 0){
+    $lista.innerHTML = `<div class="estado-mensaje">No se encontraron partidas con esos criterios.</div>`;
+    return;
+  }
+
+  $lista.innerHTML = mostrar.map((r,i)=>{
+    const titulo = r[cat.campoTitulo] || "(sin nombre)";
+    const clave = cat.campoClave ? r[cat.campoClave] : "";
+    const subtitulo = cat.campoSubtitulo ? r[cat.campoSubtitulo] : "";
+    const snippet = cat.campoSnippet ? r[cat.campoSnippet] : "";
+    return `
+      <div class="fila-resultado" data-idx="${i}">
+        <div class="encabezado-fila">
+          <div class="titulo-item">${escapeHtml(titulo)}</div>
+          ${clave ? `<div class="clave-item">${escapeHtml(clave)}</div>` : ""}
+        </div>
+        ${subtitulo ? `<div class="subtitulo-item">${escapeHtml(subtitulo)}</div>` : ""}
+        ${snippet ? `<div class="snippet-item">${escapeHtml(snippet)}</div>` : ""}
+        <div class="contenedor-ficha"></div>
+      </div>`;
+  }).join("");
+
+  $lista.querySelectorAll(".fila-resultado").forEach(el=>{
+    el.addEventListener("click", (ev)=>{
+      const idx = Number(el.dataset.idx);
+      const fila = mostrar[idx];
+      const contenedor = el.querySelector(".contenedor-ficha");
+      const yaAbierta = contenedor.classList.contains("ficha-detalle");
+      if(yaAbierta){
+        contenedor.classList.remove("ficha-detalle");
+        contenedor.innerHTML = "";
+        return;
+      }
+      contenedor.classList.add("ficha-detalle");
+      contenedor.innerHTML = hoja.headers.map(h=>{
+        const valor = fila[h];
+        if(!valor) return "";
+        const esLargo = String(valor).length > 60;
+        return `
+          <div class="campo-detalle${esLargo ? " ancho":""}">
+            <dt>${escapeHtml(h)}</dt>
+            <dd>${escapeHtml(valor)}</dd>
+          </div>`;
+      }).join("");
+    });
+  });
+}
+
+renderInicio();
+</script>
+</body>
+</html>
